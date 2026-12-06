@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- One Patchwork jar now runs on Hytale 0.7.x and on Update 8 (0.8.x, including its pre-releases). Hytale 0.5
+  and 0.6 are no longer supported.
+
 ## 1.5.2 - Patches Survive a Windows File Lock - 2026-11-16
 
 ### Fixed
