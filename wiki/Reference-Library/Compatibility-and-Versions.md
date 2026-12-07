@@ -52,9 +52,9 @@ This means an embedded 1.5.2 copy beats a standalone 1.4.1 copy, while a standal
 
 ## Embedded Beacon compatibility
 
-Patchwork 1.5.2 carries Beacon runtime 2.0.5 transitively. Its namespaced
+Patchwork 1.6.0 carries Beacon runtime 2.1.0 transitively. Its namespaced
 `patchwork` contribution is hosted-only, supports only Crash and Stats, and uses independent
 consent from any conventional host project. A conventional base project wins a same-ID
 collision; a retired contribution is not live-promoted to an already-registered fallback in
-the 1.5.2 release. A server restart is required for that change. This runtime rename is
+the 1.6.0 release. A server restart is required for that change. This runtime rename is
 breaking: update imports and namespaced descriptor paths before upgrading.

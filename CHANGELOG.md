@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 - Update 8 Support - 2026-12-07
 
 ### Changed
 
 - One Patchwork jar now runs on Hytale 0.7.x and on Update 8 (0.8.x, including its pre-releases). Hytale 0.5
   and 0.6 are no longer supported.
+- Patchwork now carries Beacon runtime 2.1.0, so its crash reports and stats also start on 0.8.
 
 ## 1.5.2 - Patches Survive a Windows File Lock - 2026-11-16
 
