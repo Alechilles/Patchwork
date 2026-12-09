@@ -231,11 +231,12 @@ public final class PatchworkCoordinatorRegistry {
     }
 
     private void failClosed(String message) { failClosed(activeToken, message); }
-    private void failClosed(PatchworkRegistrationToken retained, String message) {
+    private void failClosed(PatchworkRegistrationToken retained, String message) { failClosed(retained, message, null); }
+    private void failClosed(PatchworkRegistrationToken retained, String message, RuntimeException cause) {
         activeToken = null;
         failedRetirementToken = retained;
         failedClosed = true;
-        throw failure(message);
+        throw cause == null ? failure(message) : new IllegalStateException(message, cause);
     }
 
     private static IllegalStateException failure(String message) { return new IllegalStateException(message); }
@@ -497,7 +498,11 @@ public final class PatchworkCoordinatorRegistry {
         try { active.bridge().replayContributions(epoch, List.copyOf(snapshot.values())); }
         catch (RuntimeException failure) {
             try { active.bridge().replayContributions(epoch, contributionSnapshot()); }
-            catch (RuntimeException rollbackFailure) { failClosed("Contribution replay rollback failed"); }
+            catch (RuntimeException rollbackFailure) {
+                // Keep both failures: the replay's reason and why the rollback could not restore the prior snapshot.
+                failure.addSuppressed(rollbackFailure);
+                failClosed(activeToken, "Contribution replay rollback failed", failure);
+            }
             throw failure;
         }
     }

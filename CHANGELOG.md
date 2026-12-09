@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- When a host contribution cannot be removed and Patchwork's restore of the previous contributions also fails, the
+  error now carries both reasons (for example `Timed out draining Patchwork administration work.`) instead of only
+  `Contribution replay rollback failed`.
+
 ## 1.6.0 - Update 8 Support - 2026-12-07
 
 ### Changed
