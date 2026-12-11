@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- The Patchwork jar is about 295 KB smaller. It no longer bundles its own copy of Gson, because the Hytale
+  server already ships one and always loaded that copy first.
+
 ### Fixed
 
 - Automatic regeneration works again. Since 1.2.1, editing a patch definition or a patched asset in a directory
