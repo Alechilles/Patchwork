@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 /** Keeps the HyCreator handoff fixture aligned with Patchwork's neutral authoring contract. */
 final class HyCreatorPatchTestModTest {
     private static final Set<String> PORTABLE_OPERATIONS = Set.of(
-            "Add", "Merge", "Replace", "Remove", "Insert",
+            "Add", "Merge", "Replace", "Remove", "Wrap", "Insert",
             "ReplaceMatching", "RemoveMatching", "MoveMatching", "MergeMatching", "UpsertMatching",
             "OverlayFromAsset", "MergeObjectFromAsset", "Macro");
 

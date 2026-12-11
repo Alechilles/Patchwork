@@ -27,6 +27,7 @@ final class PatchOperationAsset {
         Merge,
         Replace,
         Remove,
+        Wrap,
         Insert,
         ReplaceMatching,
         RemoveMatching,
@@ -52,6 +53,13 @@ final class PatchOperationAsset {
         All
     }
 
+    private enum Expect {
+        Any,
+        String,
+        Object,
+        Array
+    }
+
     private static final EnumCodec<OperationType> OPERATION_TYPE_CODEC = new EnumCodec<>(OperationType.class)
             .documentKey(OperationType.RequireFormat,
                     "Compatibility operation retained when reopening an explicit format-2 file. New neutral files do not need this sentinel.")
@@ -63,6 +71,8 @@ final class PatchOperationAsset {
                     "Replaces an existing object field or array entry at Path with Value.")
             .documentKey(OperationType.Remove,
                     "Removes the existing object field or array entry at Path.")
+            .documentKey(OperationType.Wrap,
+                    "Puts the value already at Path inside the new Value, at the spot marked with $Original, so other mods' changes to it are kept. Neutral definitions only.")
             .documentKey(OperationType.Insert,
                     "Inserts Value into an existing array, optionally using Position and Find to choose the location.")
             .documentKey(OperationType.ReplaceMatching,
@@ -91,6 +101,12 @@ final class PatchOperationAsset {
             .documentKey(MatchPolicy.First, "Use only the first matching array entry.")
             .documentKey(MatchPolicy.Last, "Use only the last matching array entry.")
             .documentKey(MatchPolicy.All, "Use every matching array entry.");
+
+    private static final EnumCodec<Expect> EXPECT_CODEC = new EnumCodec<>(Expect.class)
+            .documentKey(Expect.Any, "Wrap whatever value is at Path. This is the default.")
+            .documentKey(Expect.String, "Wrap only a text value, such as a reference to another asset by ID.")
+            .documentKey(Expect.Object, "Wrap only an object, such as an interaction written in place.")
+            .documentKey(Expect.Array, "Wrap only a list.");
 
     private static final BuilderCodec<PatchOperationAsset> BUILDER_CODEC = BuilderCodec
             .builder(PatchOperationAsset.class, PatchOperationAsset::new)
@@ -121,7 +137,11 @@ final class PatchOperationAsset {
             .add()
             .append(new KeyedCodec<>("Value", PatchJsonValueCodec.INSTANCE),
                     (operation, value) -> operation.value = value, operation -> operation.value)
-            .documentation("JSON value to add, merge, replace, or insert. Its allowed shape depends on Op; Merge, MergeMatching, and UpsertMatching require an object. To use a host setting, enter an object with only $Setting set to the setting ID; Patchwork replaces it with the setting's current value.")
+            .documentation("JSON value to add, merge, replace, insert, or wrap around the existing value. Its allowed shape depends on Op; Merge, MergeMatching, and UpsertMatching require an object. For Wrap, put an object with only $Original set to true exactly once, where the existing value should go. To use a host setting, enter an object with only $Setting set to the setting ID; Patchwork replaces it with the setting's current value.")
+            .add()
+            .append(new KeyedCodec<>("Expect", EXPECT_CODEC),
+                    (operation, value) -> operation.expect = value, operation -> operation.expect)
+            .documentation("Optional Wrap-only check on the kind of value found at Path. If the value is a different kind, the operation does not apply. Defaults to Any.")
             .add()
             .append(new KeyedCodec<>("Position", POSITION_CODEC),
                     (operation, value) -> operation.position = value, operation -> operation.position)
@@ -157,7 +177,7 @@ final class PatchOperationAsset {
             .add()
             .build();
     private static final PortableObjectCodec<PatchOperationAsset> PORTABLE_CODEC = new PortableObjectCodec<>(BUILDER_CODEC, Set.of(
-            "Id", "Op", "Version", "Path", "Source", "SourcePath", "Value", "Position", "Match", "MatchPolicy",
+            "Id", "Op", "Version", "Path", "Source", "SourcePath", "Value", "Expect", "Position", "Match", "MatchPolicy",
             "Find", "Existing", "Macro", "Options", "Required"));
 
     /**
@@ -231,6 +251,7 @@ final class PatchOperationAsset {
     private String source;
     private String sourcePath;
     private BsonValue value;
+    private Expect expect;
     private Position position;
     private BsonDocument match;
     private MatchPolicy matchPolicy;
@@ -254,6 +275,7 @@ final class PatchOperationAsset {
         add(result, "Source", source);
         add(result, "SourcePath", sourcePath);
         if (value != null) result.add("Value", json(value));
+        add(result, "Expect", name(expect));
         add(result, "Position", name(position));
         add(result, "Match", match);
         add(result, "MatchPolicy", name(matchPolicy));
@@ -275,6 +297,7 @@ final class PatchOperationAsset {
         operation.source = string(root, "Source");
         operation.sourcePath = string(root, "SourcePath");
         if (root.has("Value")) operation.value = PortableJsonBsonDocument.mirror(root.get("Value"));
+        operation.expect = enumValue(root, "Expect", Expect.class);
         operation.position = enumValue(root, "Position", Position.class);
         operation.match = object(root, "Match");
         operation.matchPolicy = enumValue(root, "MatchPolicy", MatchPolicy.class);

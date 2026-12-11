@@ -36,6 +36,8 @@ public record MutationEffect(
     public enum Kind {
         WRITE,
         ARRAY_MEMBERSHIP,
-        ARRAY_ORDER
+        ARRAY_ORDER,
+        /** The value at the path was kept and nested inside a new parent value. */
+        WRAP
     }
 }

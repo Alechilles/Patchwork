@@ -32,6 +32,7 @@ final class PatchNeutralSchemaTest {
         assertValid(readResource("authoring-kit/neutral/valid/upsert-matching.json"), "upsert-matching");
         assertValid(readResource("authoring-kit/neutral/valid/overlay-from-asset.json"), "overlay-from-asset");
         assertValid(readResource("authoring-kit/neutral/valid/merge-object-from-asset.json"), "merge-object-from-asset");
+        assertValid(readResource("authoring-kit/neutral/valid/wrap.json"), "wrap");
         assertValid(JSON.readTree("""
                 {"Id":"macro-path-input","Target":"Server/Test/A.json","Operations":[
                   {"Op":"Macro","Macro":"Example","Path":"/Items","Position":"After","Find":{"Id":"a"}}
@@ -42,6 +43,7 @@ final class PatchNeutralSchemaTest {
         assertInvalid(readResource("authoring-kit/neutral/invalid/upsert-relative-without-find.json"),
                 "upsert-relative-without-find");
         assertInvalid(readResource("authoring-kit/neutral/invalid/source-glob.json"), "source-glob");
+        assertInvalid(readResource("authoring-kit/neutral/invalid/wrap-without-original.json"), "wrap-without-original");
         assertInvalid(readResource("authoring-kit/neutral/invalid/raw-wildcard-target.json"), "raw-wildcard-target");
         assertInvalid(JSON.readTree("""
                 {"FormatVersion":2,"Target":"Server/Test/A.json","Operations":[]}
@@ -103,7 +105,7 @@ final class PatchNeutralSchemaTest {
         Set<String> operations = StreamSupport.stream(capabilities.get("operations").spliterator(), false)
                 .map(JsonNode::asText)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
-        assertEquals(Set.of("Add", "Merge", "Replace", "Remove", "Insert",
+        assertEquals(Set.of("Add", "Merge", "Replace", "Remove", "Wrap", "Insert",
                 "ReplaceMatching", "RemoveMatching", "MoveMatching", "MergeMatching", "UpsertMatching",
                 "OverlayFromAsset", "MergeObjectFromAsset", "Macro"), operations);
     }

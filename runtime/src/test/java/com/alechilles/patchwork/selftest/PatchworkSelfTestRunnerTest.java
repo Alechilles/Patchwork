@@ -61,6 +61,7 @@ final class PatchworkSelfTestRunnerTest {
                 "Server/PatchworkSelfTest/merge.json",
                 "Server/PatchworkSelfTest/replace.json",
                 "Server/PatchworkSelfTest/remove.json",
+                "Server/PatchworkSelfTest/wrap.json",
                 "Server/PatchworkSelfTest/insert.json",
                 "Server/PatchworkSelfTest/replace-matching.json",
                 "Server/PatchworkSelfTest/remove-matching.json",

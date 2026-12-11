@@ -468,6 +468,45 @@ final class PatchGenerationServiceTest {
         assertTrue(plan.status().rejectedTargets().get("Server/Missing.json").contains("Setting is not provided: AH_Unknown"));
     }
 
+    @Test
+    void twoWrapsOfOnePathNestInDefinitionOrderAndReportOneWrapRow() throws Exception {
+        // Catches a later Wrap discarding an earlier one the way Replace does, and stacked wraps
+        // being reported as leaf writes, which would make ConflictPolicy Reject drop the target.
+        Path first = temporary.resolve("wrap-a");
+        Path second = temporary.resolve("wrap-b");
+        Files.createDirectories(first.resolve("Server/Patchwork/Patches"));
+        Files.createDirectories(second.resolve("Server/Patchwork/Patches"));
+        Files.writeString(first.resolve("Server/Item.json"), "{\"Interactions\":{\"Use\":\"Original_Use\"}}");
+        Files.writeString(first.resolve("Server/Patchwork/Patches/a.json"), """
+                {"Id":"a-wrap","Target":"Server/Item.json","Operations":[
+                  {"Op":"Wrap","Path":"/Interactions/Use",
+                   "Value":{"Type":"Serial","Interactions":[{"$Original":true},"A_Step"]}}
+                ]}
+                """);
+        Files.writeString(second.resolve("Server/Patchwork/Patches/b.json"), """
+                {"Id":"b-wrap","Target":"Server/Item.json","Operations":[
+                  {"Op":"Wrap","Path":"/Interactions/Use",
+                   "Value":{"Type":"Condition","Next":{"$Original":true},"Failed":"B_Step"}}
+                ]}
+                """);
+        GenerationAssetSnapshot assets = GenerationAssetSnapshot.capture(List.of(
+                PatchSource.directory("Mod:A", 0, first), PatchSource.directory("Mod:B", 1, second)));
+
+        var plan = new PatchGenerationService().generate(
+                new PatchGenerationService.GenerationRequest(assets, Set.of(), Map.of(), "1", resolver()));
+
+        assertEquals(JsonParser.parseString("""
+                {"Interactions":{"Use":{"Type":"Condition",
+                  "Next":{"Type":"Serial","Interactions":["Original_Use","A_Step"]},"Failed":"B_Step"}}}
+                """),
+                JsonParser.parseString(new String(plan.entries().getFirst().bytes(), java.nio.charset.StandardCharsets.UTF_8)));
+        assertEquals(1, plan.conflicts().records().size());
+        var row = plan.conflicts().records().getFirst();
+        assertEquals(com.alechilles.patchwork.engine.MutationEffect.Kind.WRAP, row.effectKind());
+        assertEquals("/Interactions/Use", row.path());
+        assertEquals(1, plan.conflicts().materialCount());
+    }
+
     private static PatchDefinition neutralDefinition(String id, String target, String path, int value, ConflictPolicy policy) {
         String json = "{\"Id\":\"" + id + "\",\"Target\":\"" + target + "\",\"ConflictPolicy\":\""
                 + policy.name().charAt(0) + policy.name().substring(1).toLowerCase() + "\",\"Operations\":[{\"Op\":\"Replace\",\"Path\":\""

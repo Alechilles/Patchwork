@@ -140,6 +140,11 @@ public final class PatchEngine {
                 remove(root, operation, trace);
                 yield null;
             }
+            case "wrap" -> {
+                requireNeutral(operation);
+                wrap(root, operation, trace);
+                yield null;
+            }
             case "insert" -> insert(root, operation, trace);
             case "replacematching" -> {
                 requireClosedMatcher(operation);
@@ -165,12 +170,12 @@ public final class PatchEngine {
                 yield upsertMatching(root, operation, trace);
             }
             case "overlayfromasset" -> {
-                requireNeutralCrossAsset(operation);
+                requireNeutral(operation);
                 overlayFromAsset(root, operation, context, trace);
                 yield null;
             }
             case "mergeobjectfromasset" -> {
-                requireNeutralCrossAsset(operation);
+                requireNeutral(operation);
                 mergeObjectFromAsset(root, operation, context, trace);
                 yield null;
             }
@@ -191,7 +196,7 @@ public final class PatchEngine {
         requireClosedMatcher(operation);
     }
 
-    private static void requireNeutralCrossAsset(PatchOperation operation) {
+    private static void requireNeutral(PatchOperation operation) {
         if (operation.language() != com.alechilles.patchwork.format.PatchLanguage.NEUTRAL) {
             throw new IllegalArgumentException("Unsupported operation '" + operation.op() + "'.");
         }
@@ -333,6 +338,70 @@ public final class PatchEngine {
             return;
         }
         throw new IllegalArgumentException("Remove parent is not an object or array at " + operation.path() + ".");
+    }
+
+    private static void wrap(JsonObject root, PatchOperation operation, EffectTrace trace) {
+        PathTarget target = parent(root, operation, false);
+        JsonElement wrapper = value(operation);
+        JsonArray array = target.parent().isJsonArray() ? target.parent().getAsJsonArray() : null;
+        if (array == null && !target.parent().isJsonObject()) {
+            throw new IllegalArgumentException("Wrap parent is not an object or array at " + operation.path() + ".");
+        }
+        int index = array == null ? -1
+                : JsonPointer.arrayIndex(target.leaf(), array.size(), false, semanticVersion(operation));
+        String path = array == null ? operation.path() : childPath(parentPath(operation.path()), index);
+        JsonElement original = array == null ? target.parent().getAsJsonObject().get(target.leaf()) : array.get(index);
+        if (original == null || original.isJsonNull()) {
+            throw new IllegalArgumentException("Wrap target has no value at " + path + ".");
+        }
+        requireExpectedKind(original, operation, path);
+        int[] placed = {0};
+        // The original is copied in as is: it is never scanned for markers or settings.
+        JsonElement wrapped = placeOriginal(wrapper, original, placed);
+        if (placed[0] != 1) {
+            throw new IllegalArgumentException("Wrap Value must contain exactly one {\""
+                    + PatchOperation.ORIGINAL_MARKER + "\": true} marker.");
+        }
+        if (array == null) {
+            target.parent().getAsJsonObject().add(target.leaf(), wrapped);
+        } else {
+            array.set(index, wrapped);
+        }
+        // One effect at Path, not leaf writes: the wrapped value is kept, so a second wrap is not a lost write.
+        trace.wrap(path, JsonValueFingerprint.sha256(wrapped));
+    }
+
+    private static void requireExpectedKind(JsonElement original, PatchOperation operation, String path) {
+        String expect = operation.expect() == null ? "any" : operation.expect().toLowerCase(Locale.ROOT);
+        boolean matches = switch (expect) {
+            case "any" -> true;
+            case "string" -> original.isJsonPrimitive() && original.getAsJsonPrimitive().isString();
+            case "object" -> original.isJsonObject();
+            case "array" -> original.isJsonArray();
+            default -> throw new IllegalArgumentException("Expect must be Any, String, Object, or Array.");
+        };
+        if (!matches) {
+            throw new IllegalArgumentException("Wrap expected " + expect + " at " + path + ".");
+        }
+    }
+
+    private static JsonElement placeOriginal(JsonElement value, JsonElement original, int[] placed) {
+        if (value.isJsonObject()) {
+            JsonObject object = value.getAsJsonObject();
+            if (PatchOperation.isOriginalMarker(object)) {
+                placed[0]++;
+                return original.deepCopy();
+            }
+            for (String key : List.copyOf(object.keySet())) object.add(key, placeOriginal(object.get(key), original, placed));
+            return object;
+        }
+        if (value.isJsonArray()) {
+            JsonArray entries = value.getAsJsonArray();
+            for (int entry = 0; entry < entries.size(); entry++) {
+                entries.set(entry, placeOriginal(entries.get(entry), original, placed));
+            }
+        }
+        return value;
     }
 
     private static String insert(JsonObject root, PatchOperation operation, EffectTrace trace) {
@@ -805,6 +874,10 @@ public final class PatchEngine {
 
         private void membership(String path, String fingerprint) {
             effects.add(effect(path, MutationEffect.Kind.ARRAY_MEMBERSHIP, fingerprint));
+        }
+
+        private void wrap(String path, String fingerprint) {
+            effects.add(effect(path, MutationEffect.Kind.WRAP, fingerprint));
         }
 
         private void order(String path, String fingerprint) {

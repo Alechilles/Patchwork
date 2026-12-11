@@ -23,6 +23,7 @@
     "Merge",
     "Replace",
     "Remove",
+    "Wrap",
     "Insert",
     "ReplaceMatching",
     "RemoveMatching",
@@ -59,6 +60,13 @@
     "valueReference": "$Setting",
     "source": "host-provided",
     "missing": "condition-not-matched-and-operation-fails"
+  },
+  "wrap": {
+    "originalMarker": "$Original",
+    "markerValue": true,
+    "markersRequired": 1,
+    "expect": ["Any", "String", "Object", "Array"],
+    "expectCaseInsensitive": true
   },
   "macroDescriptors": {
     "builtInVersion": null,

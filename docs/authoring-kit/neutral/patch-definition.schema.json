@@ -191,6 +191,23 @@
         {"pattern": "^[Aa][Ll][Ll]$"}
       ]
     },
+    "expect": {
+      "type": "string",
+      "anyOf": [
+        {"pattern": "^[Aa][Nn][Yy]$"},
+        {"pattern": "^[Ss][Tt][Rr][Ii][Nn][Gg]$"},
+        {"pattern": "^[Oo][Bb][Jj][Ee][Cc][Tt]$"},
+        {"pattern": "^[Aa][Rr][Rr][Aa][Yy]$"}
+      ]
+    },
+    "wrapValue": {
+      "description": "A value that holds the {\"$Original\": true} marker somewhere inside it. The runtime also requires that the marker appears exactly once.",
+      "anyOf": [
+        {"const": {"$Original": true}},
+        {"type": "array", "contains": {"$ref": "#/$defs/wrapValue"}},
+        {"type": "object", "not": {"additionalProperties": {"not": {"$ref": "#/$defs/wrapValue"}}}}
+      ]
+    },
     "position": {
       "type": "string",
       "anyOf": [
@@ -243,6 +260,24 @@
       "properties": {
         "Op": {"const": "Remove"},
         "Path": {"$ref": "#/$defs/path"},
+        "Id": {"$ref": "#/$defs/operationId"},
+        "Required": {"type": "boolean"}
+      }
+    },
+    "wrap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Op", "Path", "Value"],
+      "properties": {
+        "Op": {"const": "Wrap"},
+        "Path": {"$ref": "#/$defs/path"},
+        "Value": {
+          "allOf": [
+            {"$ref": "#/$defs/jsonValue"},
+            {"$ref": "#/$defs/wrapValue"}
+          ]
+        },
+        "Expect": {"$ref": "#/$defs/expect"},
         "Id": {"$ref": "#/$defs/operationId"},
         "Required": {"type": "boolean"}
       }
@@ -519,6 +554,7 @@
         {"$ref": "#/$defs/merge"},
         {"$ref": "#/$defs/replace"},
         {"$ref": "#/$defs/remove"},
+        {"$ref": "#/$defs/wrap"},
         {"$ref": "#/$defs/insert"},
         {"$ref": "#/$defs/replaceMatching"},
         {"$ref": "#/$defs/removeMatching"},

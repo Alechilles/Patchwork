@@ -26,6 +26,10 @@ public record PatchworkSelfTestPack(List<PatchworkSelfTestCase> cases) {
                         "Server/Patchwork/Patches/remove.json", """
                         {"FormatVersion":2,"Id":"selftest-remove-${runId}","Target":"Server/PatchworkSelfTest/remove.json","Operations":[{"Op":"RequireFormat","Version":2},{"Op":"Remove","Path":"/items/0"}]}
                         """, null, Map.of(), "Server/PatchworkSelfTest/remove.json", Map.of("/items/0", "\"keep\"")),
+                new PatchworkSelfTestCase("Server/PatchworkSelfTest/wrap.json", "{\"action\":\"original\"}",
+                        "Server/Patchwork/Patches/wrap.json", """
+                        {"Id":"selftest-wrap-${runId}","Target":"Server/PatchworkSelfTest/wrap.json","Operations":[{"Op":"Wrap","Path":"/action","Expect":"String","Value":{"steps":[{"$Original":true},"added"]}}]}
+                        """, null, Map.of(), "Server/PatchworkSelfTest/wrap.json", Map.of("/action/steps/0", "\"original\"", "/action/steps/1", "\"added\"")),
                 new PatchworkSelfTestCase("Server/PatchworkSelfTest/insert.json", "{\"items\":[{\"id\":\"anchor\"}]}",
                         "Server/Patchwork/Patches/insert.json", """
                         {"FormatVersion":2,"Id":"selftest-insert-${runId}","Target":"Server/PatchworkSelfTest/insert.json","Operations":[{"Op":"RequireFormat","Version":2},{"Op":"Insert","Path":"/items","Position":"After","Find":{"id":"anchor"},"Value":{"id":"inserted"}}]}

@@ -1,0 +1,15 @@
+{
+  "Id": "invalid-wrap",
+  "Target": "Server/Test/Item.json",
+  "Operations": [
+    {
+      "Op": "Wrap",
+      "Path": "/Interactions/Use",
+      "Value": {
+        "Interactions": [
+          { "Type": "RunRootInteraction", "RootInteraction": "Fixed_Root" }
+        ]
+      }
+    }
+  ]
+}

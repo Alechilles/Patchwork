@@ -12,6 +12,9 @@ import java.util.Set;
 
 /** One raw or host-expanded operation in a Patchwork definition. */
 public final class PatchOperation {
+    /** Sole key of the object that marks where Wrap places the value already at Path. */
+    static final String ORIGINAL_MARKER = "$Original";
+
     private final String id;
     private final String op;
     private final String path;
@@ -20,6 +23,7 @@ public final class PatchOperation {
     private final String position;
     private final String macro;
     private final String matchPolicy;
+    private final String expect;
     private final PatchLanguage language;
     private final Integer version;
     private final boolean required;
@@ -45,7 +49,8 @@ public final class PatchOperation {
             PatchLanguage language,
             Integer version,
             JsonObject match,
-            String matchPolicy) {
+            String matchPolicy,
+            String expect) {
         this.id = id;
         this.op = op;
         this.path = path;
@@ -62,6 +67,7 @@ public final class PatchOperation {
         this.version = version;
         this.match = copy(match);
         this.matchPolicy = matchPolicy;
+        this.expect = expect;
     }
 
     static PatchOperation parse(JsonObject object, String patchId, int index) {
@@ -93,6 +99,9 @@ public final class PatchOperation {
         String sourcePath = crossAssetOperation(operation) && object.has("SourcePath")
                 ? readSourcePath(object, patchId, index)
                 : null;
+        String expect = language == PatchLanguage.NEUTRAL && "Wrap".equals(operation) && object.has("Expect")
+                ? strictString(object, "Expect", patchId + " operation " + index)
+                : null;
         return new PatchOperation(
                 PatchDefinition.readString(object, "Id", patchId + "#" + index),
                 operation,
@@ -111,7 +120,8 @@ public final class PatchOperation {
                 language,
                 version,
                 match,
-                matchPolicy);
+                matchPolicy,
+                expect);
     }
 
     /** Parses a host-expanded operation with a stable synthetic source position. */
@@ -146,6 +156,7 @@ public final class PatchOperation {
         if (value != null) object.add("Value", value());
         if (match != null) object.add("Match", match());
         if (matchPolicy != null) object.addProperty("MatchPolicy", matchPolicy);
+        if (expect != null) object.addProperty("Expect", expect);
         if (find != null) object.add("Find", find());
         if (existing != null) object.add("Existing", existing());
         if (options != null) object.add("Options", options());
@@ -163,19 +174,19 @@ public final class PatchOperation {
             JsonObject find,
             JsonObject existing) {
         return new PatchOperation(id, op, path, null, null, position, null, required, value, find, existing, null,
-                PatchLanguage.LEGACY_V1, null, null, null);
+                PatchLanguage.LEGACY_V1, null, null, null, null);
     }
 
     /** Returns this operation with the supplied macro identifier. */
     public PatchOperation withMacro(String macroId) {
         return new PatchOperation(id, op, path, source, sourcePath, position, macroId, required, value, find, existing, options,
-                language, version, match, matchPolicy);
+                language, version, match, matchPolicy, expect);
     }
 
     /** Returns this operation with a resolved Value; used only for setting substitution. */
     PatchOperation withValue(JsonElement resolvedValue) {
         return new PatchOperation(id, op, path, source, sourcePath, position, macro, required, resolvedValue, find, existing, options,
-                language, version, match, matchPolicy);
+                language, version, match, matchPolicy, expect);
     }
 
     public String id() { return id; }
@@ -199,6 +210,9 @@ public final class PatchOperation {
     public JsonObject match() { return copy(match); }
     public String matchPolicy() { return matchPolicy; }
 
+    /** JSON kind a Wrap requires of the value it wraps, or null when any kind is accepted. */
+    public String expect() { return expect; }
+
     public String getId() { return id(); }
     public String getOp() { return op(); }
     public String getPath() { return path(); }
@@ -216,6 +230,7 @@ public final class PatchOperation {
     public Integer getVersion() { return version(); }
     public JsonObject getMatch() { return match(); }
     public String getMatchPolicy() { return matchPolicy(); }
+    public String getExpect() { return expect(); }
 
     private static void validateClosedOperation(
             JsonObject operation,
@@ -272,6 +287,13 @@ public final class PatchOperation {
                 allowed = Set.of("Op", "Path", "Value", "Id", "Required");
                 required = Set.of("Op", "Path", "Value");
             }
+            case "Wrap" -> {
+                if (language != PatchLanguage.NEUTRAL) {
+                    throw structural(patchId, index, "unsupported operation '" + op + "'.");
+                }
+                allowed = Set.of("Op", "Path", "Value", "Expect", "Id", "Required");
+                required = Set.of("Op", "Path", "Value");
+            }
             case "Remove" -> {
                 allowed = Set.of("Op", "Path", "Id", "Required");
                 required = Set.of("Op", "Path");
@@ -313,7 +335,7 @@ public final class PatchOperation {
             return;
         }
         if (Set.of("Add", "Merge", "Replace", "Remove", "Insert", "ReplaceMatching", "RemoveMatching", "MoveMatching",
-                "MergeMatching", "UpsertMatching", "MergeObjectFromAsset")
+                "MergeMatching", "UpsertMatching", "MergeObjectFromAsset", "Wrap")
                 .contains(op)) {
             validatePath(operation, op, language, patchId, index);
         }
@@ -346,6 +368,10 @@ public final class PatchOperation {
         }
         if ("Insert".equals(op)) {
             validateInsert(operation, patchId, index, language);
+            return;
+        }
+        if ("Wrap".equals(op)) {
+            validateWrap(operation, patchId, index);
             return;
         }
         if (operation.has("MatchPolicy")) {
@@ -494,6 +520,45 @@ public final class PatchOperation {
                     ? "Position " + position + " requires Find."
                     : "Find is only allowed with Position Before or After.");
         }
+    }
+
+    private static void validateWrap(JsonObject operation, String patchId, int index) {
+        if (operation.has("Expect")) {
+            String expect = strictString(operation, "Expect", patchId + " operation " + index);
+            if (!Set.of("any", "string", "object", "array").contains(expect.toLowerCase(Locale.ROOT))) {
+                throw structural(patchId, index, "Expect must be Any, String, Object, or Array.");
+            }
+        }
+        if (countOriginalMarkers(operation.get("Value"), patchId, index) != 1) {
+            throw structural(patchId, index, "Wrap Value must contain exactly one {\"" + ORIGINAL_MARKER + "\": true} marker.");
+        }
+    }
+
+    private static int countOriginalMarkers(JsonElement value, String patchId, int index) {
+        if (value == null) return 0;
+        int count = 0;
+        if (value.isJsonObject()) {
+            JsonObject object = value.getAsJsonObject();
+            if (object.has(ORIGINAL_MARKER)) {
+                if (!isOriginalMarker(object)) {
+                    throw structural(patchId, index, "Wrap Value may use " + ORIGINAL_MARKER
+                            + " only as an object whose single field is " + ORIGINAL_MARKER + " set to true.");
+                }
+                return 1;
+            }
+            for (var entry : object.entrySet()) count += countOriginalMarkers(entry.getValue(), patchId, index);
+        } else if (value.isJsonArray()) {
+            for (JsonElement entry : value.getAsJsonArray()) count += countOriginalMarkers(entry, patchId, index);
+        }
+        return count;
+    }
+
+    /** Returns whether an object is the Wrap placeholder for the value already at Path. */
+    static boolean isOriginalMarker(JsonObject object) {
+        if (object.size() != 1) return false;
+        JsonElement marker = object.get(ORIGINAL_MARKER);
+        return marker != null && marker.isJsonPrimitive() && marker.getAsJsonPrimitive().isBoolean()
+                && marker.getAsBoolean();
     }
 
     private static void validateMatcher(JsonElement value, String name, String patchId, int index, PatchLanguage language) {

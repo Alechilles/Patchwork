@@ -346,6 +346,33 @@ final class PatchEngineTest {
     }
 
     @Test
+    void wrapSkipsAnUnexpectedKindWhenOptionalAndRejectsAValueWithoutTheMarker() {
+        // Catches a Wrap written for a string reference nesting an object into a string-only field,
+        // and a Wrap without $Original silently replacing the value it was meant to keep.
+        PatchDefinition guarded = neutralDefinition("""
+                { "Id":"guarded", "Op":"Wrap", "Path":"/Use", "Expect":"String", "Required":false,
+                  "Value":{"Run":{"$Original":true}} }
+                """);
+        JsonObject source = object("{\"Use\":{\"Interactions\":[\"A\"]}}");
+
+        PatchEngine.PatchResult result = engine.apply(source, List.of(guarded));
+
+        assertEquals(source, result.patched());
+        assertEquals(1, result.skipped().size());
+        assertTrue(result.effects().isEmpty());
+
+        JsonObject markerless = object("""
+                { "Id":"no-marker", "Target":"Server/Test.json", "Operations":[
+                  { "Op":"Wrap", "Path":"/Use", "Required":false, "Value":{"Run":"Fixed"} }
+                ] }
+                """);
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> PatchDefinition.parseAll(
+                markerless, "test-pack", "patches/no-marker.json", 0, PatchLanguage.NEUTRAL));
+        assertEquals("Patch 'no-marker' operation 0 Wrap Value must contain exactly one {\"$Original\": true} marker.",
+                failure.getMessage());
+    }
+
+    @Test
     void insertsAtStartEndAndBeforeAnAnchorAndSkipsExistingValues() {
         PatchEngine.PatchResult result = engine.apply(object("""
                 { "items": [{ "id": "anchor" }, { "id": "present" }] }

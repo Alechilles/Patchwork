@@ -133,6 +133,28 @@ final class PatchDefinitionAssetTest {
     }
 
     @Test
+    void nativeCodecPreservesWrapMarkerAndExpectExactly() throws Exception {
+        // Catches an Asset Editor save dropping Expect or rewriting the $Original marker object.
+        String source = """
+                {
+                  "Id": "wrap-fields",
+                  "Target": "Server/Test/Target.json",
+                  "Operations": [
+                    {"Op": "Wrap", "Path": "/Interactions/Use", "Expect": "String", "Required": false,
+                     "Value": {"Interactions": [{"Type": "RunRootInteraction", "RootInteraction": {"$Original": true}}]}}
+                  ]
+                }
+                """;
+
+        PatchDefinitionAsset asset = PatchDefinitionAsset.CODEC.decodeJson(
+                RawJsonReader.fromBuffer(source.toCharArray()), EmptyExtraInfo.EMPTY);
+
+        assertEquals(JsonParser.parseString(source), asset.toPortableJson());
+        assertEquals(JsonParser.parseString(source), JsonParser.parseString(
+                PatchDefinitionAsset.CODEC.encode(asset, EmptyExtraInfo.EMPTY).toString()));
+    }
+
+    @Test
     void productionJsonCodecRejectsDuplicateFormatDowngrade() {
         String source = """
                 {
@@ -258,7 +280,7 @@ final class PatchDefinitionAssetTest {
         operationProperties.forEach(PatchDefinitionAssetTest::assertDocumented);
 
         assertEnum(operationProperties.get("Op"), Set.of(
-                "Add", "Merge", "Replace", "Remove", "Insert",
+                "Add", "Merge", "Replace", "Remove", "Wrap", "Insert",
                 "ReplaceMatching", "RemoveMatching", "MoveMatching", "MergeMatching", "UpsertMatching",
                 "OverlayFromAsset", "MergeObjectFromAsset", "Macro"));
         assertEnum(operationProperties.get("Position"), Set.of("Start", "End", "Before", "After"));

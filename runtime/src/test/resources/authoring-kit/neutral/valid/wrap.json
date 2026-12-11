@@ -1,0 +1,17 @@
+{
+  "Id": "wrap",
+  "Target": "Server/Test/Item.json",
+  "Operations": [
+    {
+      "Op": "Wrap",
+      "Path": "/Interactions/Use",
+      "Expect": "String",
+      "Required": false,
+      "Value": {
+        "Interactions": [
+          { "Type": "RunRootInteraction", "RootInteraction": { "$Original": true } }
+        ]
+      }
+    }
+  ]
+}

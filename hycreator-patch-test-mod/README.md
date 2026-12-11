@@ -1,6 +1,6 @@
 # Patchwork HyCreator Test Mod
 
-This is a dependency-free Hytale asset-pack fixture for testing HyCreator's Patchwork authoring support. Open this folder as a writable mod workspace. The definitions live under `Server/Patchwork/Patches` and target only vanilla Hytale assets from release `0.5.7`.
+This is a dependency-free Hytale asset-pack fixture for testing HyCreator's Patchwork authoring support. Open this folder as a writable mod workspace. The definitions live under `Server/Patchwork/Patches` and target only vanilla Hytale assets. Files `01` to `13` were written against release `0.5.7`; file `14` was written against release `0.8.1`.
 
 Every file is a marker-free neutral Patchwork definition: there is no `FormatVersion` field or `RequireFormat` sentinel for HyCreator to add. The fixture deliberately contains one example of every operation advertised by Patchwork's neutral capabilities document:
 
@@ -19,7 +19,8 @@ Every file is a marker-free neutral Patchwork definition: there is no `FormatVer
 | `11-upsert-matching-salvage-output.json` | `UpsertMatching` | `Salvage_Armor_Wood_Hands` | Adds a rubble-stone output when it is absent. |
 | `12-overlay-from-asset.json` | `OverlayFromAsset` | `Salvage_Armor_Kweebec_Chest` | Overlays the original crude-axe salvage asset onto the target. |
 | `13-merge-object-from-asset.json` | `MergeObjectFromAsset` | `Salvage_Armor_Wood_Hands` | Merges the original crude-axe `PrimaryOutput` object into the target object. |
+| `14-wrap-consume-charge.json` | `Wrap` | `Consume_Charge_Food_T1` | Nests the first interaction inside a new `Serial` that runs only that interaction. |
 
 The macro fixture is intentionally disabled: macros are supplied by a host plugin, and this standalone fixture supplies no provider. HyCreator should preserve its unknown macro ID and option object without treating it as invalid. Enable it only in an environment that registers `HyCreatorFixture_UnknownMacro`.
 
-To test the Patchwork runtime as well as authoring, install Patchwork alongside this mod. The twelve non-macro definitions are enabled and can be applied against the stated release baseline; reset or remove the fixture after runtime testing because several examples deliberately alter recipes.
+To test the Patchwork runtime as well as authoring, install Patchwork alongside this mod. The thirteen non-macro definitions are enabled and can be applied against the stated release baselines; reset or remove the fixture after runtime testing because several examples deliberately alter recipes.

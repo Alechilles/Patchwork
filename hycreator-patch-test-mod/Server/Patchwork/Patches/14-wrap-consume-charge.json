@@ -1,0 +1,18 @@
+{
+  "Id": "HyCreatorPatchTest_Wrap",
+  "Target": "Server/Item/Interactions/Consumables/Consume_Charge_Food_T1.json",
+  "Operations": [
+    {
+      "Id": "wrap-first-step-in-serial",
+      "Op": "Wrap",
+      "Path": "/Interactions/0",
+      "Expect": "Object",
+      "Value": {
+        "Type": "Serial",
+        "Interactions": [
+          { "$Original": true }
+        ]
+      }
+    }
+  ]
+}
