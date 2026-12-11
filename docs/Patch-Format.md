@@ -39,7 +39,7 @@ New definitions should omit `FormatVersion` and `RequireFormat`:
 }
 ```
 
-Neutral definitions allow only `$Comment`, `Id`, `Target`, `Targets`, `Priority`, `Enabled`, `ConflictPolicy`, `When`, and `Operations` at the root. Their operations are `Add`, `Merge`, `Replace`, `Remove`, `Insert`, `ReplaceMatching`, `RemoveMatching`, `MoveMatching`, `MergeMatching`, `UpsertMatching`, `OverlayFromAsset`, `MergeObjectFromAsset`, and `Macro`. Unknown root fields, operation fields, and operation names are structural errors before `Required: false` is considered; an older runtime that cannot understand new neutral syntax must be treated as an installation/version error rather than silently skipping it. The machine-readable baseline is published in [`docs/authoring-kit/neutral`](authoring-kit/neutral/patch-definition.schema.json).
+Neutral definitions allow only `$Comment`, `Id`, `Target`, `Targets`, `Priority`, `Enabled`, `ConflictPolicy`, `When`, and `Operations` at the root. Their operations are `Add`, `Merge`, `Replace`, `Remove`, `Wrap`, `Insert`, `ReplaceMatching`, `RemoveMatching`, `MoveMatching`, `MergeMatching`, `UpsertMatching`, `OverlayFromAsset`, `MergeObjectFromAsset`, and `Macro`. Unknown root fields, operation fields, and operation names are structural errors before `Required: false` is considered; an older runtime that cannot understand new neutral syntax must be treated as an installation/version error rather than silently skipping it. The machine-readable baseline is published in [`docs/authoring-kit/neutral`](authoring-kit/neutral/patch-definition.schema.json).
 
 The native Hytale Asset Editor hides compatibility-only fields from new neutral authoring. Explicit format 1 or 2 files remain lossless when opened and saved, including their marker and sentinel fields. If the native schema is unavailable after installing the standalone runtime, restart Hytale so the asset registration can load; portable JSON under the neutral root remains the same runtime contract.
 
@@ -199,6 +199,47 @@ Removes an existing property or array entry.
 ```json
 { "Op": "Remove", "Path": "/DeprecatedField" }
 ```
+
+### Wrap
+
+Puts the value already at `Path` inside a new value. Neutral definitions only.
+
+```json
+{
+  "Op": "Wrap",
+  "Path": "/Interactions/0",
+  "Value": {
+    "Type": "Condition",
+    "Flying": false,
+    "Next": { "$Original": true },
+    "Failed": "Example_Air_Slam"
+  }
+}
+```
+
+`Value` must contain the object `{ "$Original": true }` exactly once, at any depth. Patchwork replaces that object with a copy of the value found at `Path` and writes the result back to `Path`. The existing value can be any JSON kind: a string reference, an object, or an array. `$Setting` references in `Value` are resolved first; the existing value is copied as is.
+
+Use `Wrap` when a change needs a new parent around an existing value. Unlike `Replace`, it keeps whatever the asset and earlier patches put at `Path`. When the place you want to extend is already an array, use `Insert` instead.
+
+`Expect` is optional and case-insensitive: `Any` (default), `String`, `Object`, or `Array`. When the value at `Path` is a different kind, the operation does not apply. Set it when the wrapper only suits one kind:
+
+```json
+{
+  "Op": "Wrap",
+  "Path": "/Interaction",
+  "Expect": "String",
+  "Required": false,
+  "Value": { "Type": "Sequence", "Steps": [ { "$Original": true } ] }
+}
+```
+
+This wraps a string reference. If another patch has already turned the value into an object, the operation is skipped.
+
+A missing `Path`, a `null` value, and an unexpected kind are applicability failures and follow `Required`. A `Value` with no marker or more than one, a `$Original` object with another field or a value other than `true`, and a `Path` that selects the document root are structural errors.
+
+Two definitions can wrap the same path. They apply in the normal definition order, so the earlier wrap ends up inside the later one; use `Priority` to choose the outer one. The conflict report lists this as one `wrap` row with `material-overlap`: both wraps are present and their nesting order matters. Changes that earlier definitions made inside the wrapped value are kept and are not reported against the wrap.
+
+Patchwork regenerates from the source assets on every pass, so a wrap never wraps its own earlier output. It also patches the asset file as written: a value inherited from a `Parent` asset is not in the child's file, so wrap it in the asset that declares it.
 
 ### Insert
 

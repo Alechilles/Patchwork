@@ -24,7 +24,7 @@ same-ID fallback promotion requires a server restart.
 The portable authoring kits are shipped at `docs/authoring-kit/neutral/` and `docs/authoring-kit/v2/` in the Patchwork source distribution:
 
 - the neutral schema closes marker-free definition, operation, and condition descriptors while leaving JSON data containers opaque;
-- neutral `capabilities.json` advertises matching and exact cross-asset merge operations alongside the existing operations;
+- neutral `capabilities.json` advertises matching, exact cross-asset merge, and `Wrap` operations alongside the existing operations;
 - neutral definitions expose `ConflictPolicy` choices `Report`, `Allow`, and `Reject`;
 - the versioned kit preserves explicit format-2 compatibility and the exact `TargetProvidedBy` condition; and
 - runtime conformance corpora live under `runtime/src/test/resources/authoring-kit/neutral/` and `runtime/src/test/resources/authoring-kit/v2/`.
@@ -45,6 +45,16 @@ There is no built-in macro descriptor version. Macro option schemas remain host-
 {"Op":"UpsertMatching","Path":"/Rows","Match":{"Id":"a"},"Position":"End","Value":{"Id":"a","Enabled":true}}
 ```
 
+## Wrap operation
+
+`Wrap` replaces the value at `Path` with `Value`, after putting a copy of the existing value where `Value` holds the single `{"$Original": true}` object. It keeps what the asset and earlier definitions put at `Path`, so two mods can each add a parent around the same value. The optional `Expect` (`Any`, `String`, `Object`, `Array`) makes the operation inapplicable when the existing value is another kind. It is available in marker-free neutral definitions only.
+
+```json
+{"Op":"Wrap","Path":"/Action","Expect":"String","Value":{"Steps":[{"$Original":true},"Added"]}}
+```
+
+A missing path, a `null` value, or an unexpected kind follows `Required`. A missing or repeated marker is a structural error. A wrap records one `wrap` effect at `Path` instead of leaf writes.
+
 ## Cross-asset merge operations
 
 `OverlayFromAsset` imports an entire exact `Source` asset into the current target. It recursively merges objects, with source leaves winning while unrelated target fields remain; later operations can override imported leaves. The source is read from the immutable generation snapshot, and `Source` does not accept `glob:` selectors. The native editor labels this operation **Overlay entire asset**.
@@ -63,7 +73,7 @@ Missing sources or selected paths, non-object source values, and non-object dest
 
 ## Conflict diagnostics and policy
 
-Patchwork compares successful concrete effects from different definitions on the same `(target, path, effect kind)`. Writes from one definition are presumed intentional. Reports distinguish same-pack and cross-pack overlaps, and classify each row as `redundant-identical` or `material-overlap`; written values and fingerprints are never displayed.
+Patchwork compares successful concrete effects from different definitions on the same `(target, path, effect kind)`. Effect kinds are `write`, `array-membership`, `array-order`, and `wrap`. Two definitions that wrap the same path produce one `wrap` row: both wraps are applied, with the later one outside. Writes from one definition are presumed intentional. Reports distinguish same-pack and cross-pack overlaps, and classify each row as `redundant-identical` or `material-overlap`; written values and fingerprints are never displayed.
 
 `/patchwork status` includes bounded material and redundant counts. Use `/patchwork conflicts` for the latest value-redacted rows, or `/patchwork conflicts <exact-target>` to filter one target. The command shows at most 32 detail rows and then an overflow count.
 
@@ -147,7 +157,7 @@ If current generated inventory cannot be safely scanned, status explicitly repor
 
 ## Self-test
 
-`/patchwork selftest` creates one UUID-named run below Patchwork's self-test root. It writes isolated source, generated, and mod-data fixtures, runs the real generation engine, and verifies expected JSON pointers for the core operations, including matching merge/upsert, both cross-asset merges, explicit `glob:` targets, and an `Allow` conflict-policy application. It also covers `Add`, `Merge`, `Replace`, `Remove`, `Insert`, `ReplaceMatching`, `RemoveMatching`, `MoveMatching`, and a mod-data condition. Host macros and automatic/live reload are covered by their own runtime tests because their behavior depends on an embedding host or Hytale lifecycle events.
+`/patchwork selftest` creates one UUID-named run below Patchwork's self-test root. It writes isolated source, generated, and mod-data fixtures, runs the real generation engine, and verifies expected JSON pointers for the core operations, including matching merge/upsert, both cross-asset merges, explicit `glob:` targets, and an `Allow` conflict-policy application. It also covers `Add`, `Merge`, `Replace`, `Remove`, `Wrap`, `Insert`, `ReplaceMatching`, `RemoveMatching`, `MoveMatching`, and a mod-data condition. Host macros and automatic/live reload are covered by their own runtime tests because their behavior depends on an embedding host or Hytale lifecycle events.
 
 The command reports the pass/fail result of each completed fixture in-game, followed by the overall reload category and cleanup result. If generation fails before any fixture completes, it reports that explicitly.
 

@@ -123,12 +123,13 @@ If a required operation cannot be completed, Patchwork rejects that target inste
 
 See [array and matching operations](https://wiki.hytalemodding.dev/mod/patchwork/array-and-matching-operations).
 
-When a simple add, merge, or insert is not enough, Patchwork also provides four format-free operations for common integration jobs:
+When a simple add, merge, or insert is not enough, Patchwork also provides five format-free operations for common integration jobs:
 
 *   **MergeMatching** — find matching object entries in an array, then deep-merge new fields into each match.
 *   **UpsertMatching** — merge into matching entries, or insert one new object when nothing matches.
 *   **OverlayFromAsset** — deep-merge an entire exact-path source asset onto the current target. Source values win while unrelated target fields remain.
 *   **MergeObjectFromAsset** — deep-merge one object selected from another exact-path source asset into an existing target object or the document root.
+*   **Wrap**: put the value already at a path inside a new parent value, so two mods can each hook the same interaction without replacing each other's work.
 
 Matching uses the same recursive object matcher as other array operations, and both cross-asset operations read the original generation snapshot. They never modify their source assets, do not accept `glob:` sources, and can be made optional with `Required: false` when a source is only present in some mod setups.
 

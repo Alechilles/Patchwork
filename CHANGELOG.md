@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- New `Wrap` operation for patch files in `Server/Patchwork/Patches`. It puts the value already at a path inside a new
+  value, at the spot marked with `{"$Original": true}`, so a patch can add a parent around an interaction without
+  replacing what another mod put there. Two mods can wrap the same value; the later one goes on the outside. The
+  optional `Expect` field skips the wrap when the value is not the expected kind (`String`, `Object` or `Array`).
+  Older Patchwork versions reject a patch file that uses `Wrap`.
+- `/patchwork conflicts` shows two wraps of the same path as one `wrap` row.
+
 ### Changed
 
 - The Patchwork jar is about 295 KB smaller. It no longer bundles its own copy of Gson, because the Hytale

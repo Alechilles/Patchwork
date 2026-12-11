@@ -97,4 +97,44 @@ Use an optional operation only if the field may legitimately be absent across su
 }
 ```
 
+## Wrap
+
+`Wrap` puts the value that is already at `Path` inside a new value. Use it when you need a new parent around something, for example to run an existing interaction only under a condition.
+
+```json
+{
+  "Op": "Wrap",
+  "Path": "/Interactions/0",
+  "Value": {
+    "Type": "Condition",
+    "Flying": false,
+    "Next": { "$Original": true },
+    "Failed": "MyMod_Air_Slam"
+  }
+}
+```
+
+Write the new value in `Value` and put `{ "$Original": true }` exactly once, where the existing value should go. The existing value can be a text reference, an object, or a list.
+
+`Replace` would throw away whatever another mod put at that path. `Wrap` keeps it, so two mods can wrap the same value: the patch that runs later ends up on the outside. Set `Priority` if the order matters to you.
+
+If your wrapper only works around one kind of value, add `Expect` (`String`, `Object`, or `Array`). With `"Required": false`, the step is then skipped when the value is a different kind, for example because another mod already wrapped it:
+
+```json
+{
+  "Op": "Wrap",
+  "Path": "/Interaction",
+  "Expect": "String",
+  "Required": false,
+  "Value": { "Type": "Sequence", "Steps": [ { "$Original": true } ] }
+}
+```
+
+Good to know:
+
+- If the list you want to extend already exists, `Insert` is simpler than `Wrap`.
+- The path must exist in the target file itself. A value the asset inherits from its `Parent` is not there; wrap it in the parent asset.
+- A `Value` without the marker, or with more than one, is an error that `Required: false` does not hide.
+- `Wrap` needs a Patchwork version that knows it. Older versions reject the whole patch file.
+
 For safe edits to an array entry selected by its contents, continue to [Array and Matching Operations](/mod/patchwork/array-and-matching-operations).

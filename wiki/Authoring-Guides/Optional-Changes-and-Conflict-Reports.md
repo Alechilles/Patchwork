@@ -36,6 +36,8 @@ Reports intentionally hide written values and fingerprints. Run `/patchwork conf
 
 Changes within one definition are presumed intentional and are not conflict reports.
 
+Two definitions that use `Wrap` on the same path appear as one `wrap` row. Both wraps are applied, with the later one on the outside, so the row is a reminder that their order matters and not a sign of lost data.
+
 ## ConflictPolicy
 
 New neutral definitions may set one root-level policy:

@@ -35,9 +35,9 @@ New neutral roots accept only these structural fields. Read [Patch Anatomy](/mod
 | `Op` | string | Required operation name. |
 | `Required` | boolean | Defaults to `true`; makes an applicability failure a skip when `false`. |
 | `Path` | JSON Pointer | Destination field, object, or array, where the operation needs one. |
-| `Value` | JSON value | The value to add, merge, replace, or insert. An object whose only key is `$Setting` is replaced by that host setting's current value. |
+| `Value` | JSON value | The value to add, merge, replace, insert, or wrap around the existing value. An object whose only key is `$Setting` is replaced by that host setting's current value. In `Wrap`, the object `{ "$Original": true }` must appear exactly once and is replaced by the existing value. |
 
-Supported neutral operation names are `Add`, `Merge`, `Replace`, `Remove`, `Insert`, `ReplaceMatching`, `RemoveMatching`, `MoveMatching`, `MergeMatching`, `UpsertMatching`, `OverlayFromAsset`, `MergeObjectFromAsset`, and `Macro`.
+Supported neutral operation names are `Add`, `Merge`, `Replace`, `Remove`, `Wrap`, `Insert`, `ReplaceMatching`, `RemoveMatching`, `MoveMatching`, `MergeMatching`, `UpsertMatching`, `OverlayFromAsset`, `MergeObjectFromAsset`, and `Macro`.
 
 ## Operation-Specific Fields
 
@@ -45,6 +45,7 @@ Supported neutral operation names are `Add`, `Merge`, `Replace`, `Remove`, `Inse
 | --- | --- | --- |
 | `Find` | `Insert`, `MoveMatching`, `UpsertMatching` | Matcher used as an array anchor for `Before` or `After`. |
 | `Existing` | `Insert` | Matcher that prevents inserting duplicate-like content. |
+| `Expect` | `Wrap` | `Any`, `String`, `Object`, or `Array`; the kind of value that must be at `Path`. Defaults to `Any`. |
 | `Position` | array insert/move/upsert | `Start`, `End`, `Before`, or `After`; defaults vary to `End`. |
 | `Match` | matching operations | Object matcher selecting array entries. |
 | `MatchPolicy` | matching operations | `ExactlyOne`, `First`, `Last`, or `All`. |
