@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Automatic regeneration works again. Since 1.2.1, editing a patch definition or a patched asset in a directory
+  pack on a running server did nothing until `/patchwork reload` or a restart, because the change watcher was
+  never switched on after startup.
 - When a host contribution cannot be removed and Patchwork's restore of the previous contributions also fails, the
   error now carries both reasons (for example `Timed out draining Patchwork administration work.`) instead of only
   `Contribution replay rollback failed`.

@@ -30,6 +30,8 @@ final class HytaleEarlyLoadComposition implements PatchworkRuntimeHost.EarlyLoad
     private final GeneratedPackLayout layout;
     private final HytaleRuntimeInputsSnapshotter inputs = new HytaleRuntimeInputsSnapshotter();
     private volatile PatchworkAdministrationService administration;
+    /** The elected host; installed with administration, before any pass runs. */
+    private volatile PatchworkRuntimeHost host;
     /** The elected host's setting snapshot source; installed with administration, before any pass runs. */
     private volatile java.util.function.Supplier<java.util.Map<String, com.google.gson.JsonElement>> settings = java.util.Map::of;
 
@@ -52,6 +54,7 @@ final class HytaleEarlyLoadComposition implements PatchworkRuntimeHost.EarlyLoad
 
     @Override public PatchworkAdministrationService createAdministration(PatchworkRuntimeHost host, PatchworkTelemetry ignored) {
         settings = host::settingValues;
+        this.host = host;
         PatchworkAdministrationService created = new PatchworkAdministrationService(
                 () -> planFor(host.macros()).createPlan(),
                 () -> host.reloadCoordinator(java.time.Duration.ofSeconds(3))::reload,
@@ -93,8 +96,10 @@ final class HytaleEarlyLoadComposition implements PatchworkRuntimeHost.EarlyLoad
                 fail(event, "Patchwork startup generation failed: " + publication.diagnostic());
             }
             else {
-                PatchworkAdministrationService currentAdministration = administration;
-                if (currentAdministration != null) currentAdministration.seedStartup(epoch, plan);
+                // Seed through the host, not the administration service alone: the host also turns on
+                // automatic regeneration, which must stay off until this startup plan is published.
+                PatchworkRuntimeHost currentHost = host;
+                if (currentHost != null) currentHost.seedStartup(epoch, plan);
                 reportRecoverableDiagnostics(plan.status(), message -> LOG.log(System.Logger.Level.WARNING, message));
             }
         } catch (Exception failure) {
