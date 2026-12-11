@@ -27,6 +27,7 @@ repositories {
 
 dependencies {
     implementation project(':patchwork:runtime')
+    testImplementation "com.google.code.gson:gson:${localProperty('gson_version')}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
 }
@@ -53,11 +54,6 @@ tasks.named('shadowJar', ShadowJar) {
     archiveFileName = "Patchwork-v${project.version}.jar"
     archiveClassifier = ''
     exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/9/module-info.class'
-    // The Hytale server ships Gson and loads its own copy before a plugin's, so a bundled copy is never used.
-    dependencies {
-        exclude(dependency('com.google.code.gson:gson:.*'))
-        exclude(dependency('com.google.errorprone:error_prone_annotations:.*'))
-    }
     manifest {
         attributes(
                 'Plugin-Group': project.group,

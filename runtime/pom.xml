@@ -35,6 +35,8 @@
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
+            <!-- The Hytale server ships Gson and loads its own copy first, so hosts must not bundle one. -->
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>com.google.jimfs</groupId>

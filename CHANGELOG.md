@@ -15,6 +15,8 @@
 
 - The Patchwork jar is about 295 KB smaller. It no longer bundles its own copy of Gson, because the Hytale
   server already ships one and always loaded that copy first.
+- `patchwork-runtime` no longer passes Gson on to mods that embed it, so a host's jar shrinks by the same amount
+  once it updates. A host that used Gson only through Patchwork keeps working: Gson comes from the Hytale server.
 
 ### Fixed
 

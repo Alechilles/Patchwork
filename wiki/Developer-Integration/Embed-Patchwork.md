@@ -29,6 +29,10 @@ exception crash reports plus anonymous aggregate stats. Initialization, writes, 
 best-effort; telemetry failures never block Patchwork. Do not add a second standalone Beacon
 plugin.
 
+Patchwork versions after 1.6.0 do not bring Gson. The runtime uses the Gson copy inside the
+Hytale server, which the server always loads before a plugin's own copy, so do not shade Gson
+for Patchwork. Your plugin already compiles against it through `HytaleServer.jar`.
+
 Beacon 2.0.0 is a breaking runtime rename. Change imports from
 `com.alechilles.alecstelemetry` to `com.alechilles.beacon` and move namespaced descriptors from
 `META-INF/alecs-telemetry/projects/` to `META-INF/beacon/projects/`.
