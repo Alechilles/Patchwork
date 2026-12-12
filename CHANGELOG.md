@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 - Wrap and Smaller Jar - 2026-12-12
 
 ### Added
 
@@ -17,6 +17,7 @@
   server already ships one and always loaded that copy first.
 - `patchwork-runtime` no longer passes Gson on to mods that embed it, so a host's jar shrinks by the same amount
   once it updates. A host that used Gson only through Patchwork keeps working: Gson comes from the Hytale server.
+- Carries Beacon 2.1.1, whose embedded runtime is about 105 KB smaller. Telemetry behavior is unchanged.
 
 ### Fixed
 

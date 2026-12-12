@@ -19,17 +19,17 @@ Depend on `patchwork-runtime`, not `patchwork-standalone`:
 <dependency>
   <groupId>com.alechilles</groupId>
   <artifactId>patchwork-runtime</artifactId>
-  <version>1.6.0</version>
+  <version>1.7.0</version>
 </dependency>
 ```
 
-Patchwork 1.6.0 carries `com.alechilles:beacon-runtime:2.1.0` transitively. The
+Patchwork 1.7.0 carries `com.alechilles:beacon-runtime:2.1.1` transitively. The
 namespaced Patchwork project is hosted-only, has independent consent, and supports uncaught
 exception crash reports plus anonymous aggregate stats. Initialization, writes, and shutdown are
 best-effort; telemetry failures never block Patchwork. Do not add a second standalone Beacon
 plugin.
 
-Patchwork versions after 1.6.0 do not bring Gson. The runtime uses the Gson copy inside the
+Patchwork 1.7.0 and later do not bring Gson. The runtime uses the Gson copy inside the
 Hytale server, which the server always loads before a plugin's own copy, so do not shade Gson
 for Patchwork. Your plugin already compiles against it through `HytaleServer.jar`.
 

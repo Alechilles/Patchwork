@@ -8,18 +8,18 @@ Patchwork can be shaded into another Hytale Java plugin. Embedded and standalone
 <dependency>
   <groupId>com.alechilles</groupId>
   <artifactId>patchwork-runtime</artifactId>
-  <version>1.6.0</version>
+  <version>1.7.0</version>
 </dependency>
 ```
 
-Patchwork 1.6.0 brings `com.alechilles:beacon-runtime:2.1.0` transitively. It registers the
+Patchwork 1.7.0 brings `com.alechilles:beacon-runtime:2.1.1` transitively. It registers the
 namespaced `patchwork` project automatically when the host starts. The project uses the Beacon
 hosted destination, supports uncaught exception crash reports and anonymous aggregate
 stats, and has independent consent from the host's telemetry project. No second standalone
 Beacon plugin is needed. Telemetry initialization and writes are best-effort and never block
 Patchwork lifecycle, generation, or reload operations.
 
-Patchwork versions after 1.6.0 do not bring Gson. The runtime uses the Gson copy inside the
+Patchwork 1.7.0 and later do not bring Gson. The runtime uses the Gson copy inside the
 Hytale server, which the server always loads before a plugin's own copy, so do not shade Gson
 for Patchwork. Your plugin already compiles against it through `HytaleServer.jar`.
 
