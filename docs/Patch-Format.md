@@ -80,7 +80,7 @@ Definitions for the same target are ordered by `Priority`, then patch `Id` by un
 
 Asset paths use forward-slash form, such as `Server/Item/Items/Foo.json`. Absolute paths, drive-prefixed paths, empty segments, `.` and `..` are rejected.
 
-Conflict analysis compares successful concrete effects from different definitions by `(target, path, effect kind)`. Overlaps are classified as redundant-identical or material and scoped to same-pack or cross-pack definitions. Diagnostics are value-redacted; `/patchwork conflicts [target]` shows at most 32 rows. Operations within one definition are presumed intentional. Policy belongs to the later definition in deterministic order and has no locking, permission, or ownership semantics.
+Conflict analysis compares successful concrete effects from different definitions by `(target, path, effect kind)`. Overlaps are classified as redundant-identical or material and scoped to same-pack or cross-pack definitions. It also adds a `moved-target` row when a later operation's written `Path` runs through a value an earlier definition wrapped, changes that wrapped value at its own path (any operation except another `Wrap`), or runs through a numeric index of an array whose entries an earlier definition added, removed, or reordered. Such a path may now reach a different value than intended. Only the written `Path` counts: an `Insert`, matching operation, or `Wrap` with `Match` that names a list directly, and a `-` append, pick their entry by content and get no row from changes to that list. An earlier append also counts as a change to the list, even though it cannot shift existing indexes. A `moved-target` row is a warning: it never triggers `ConflictPolicy: Reject`. Diagnostics are value-redacted; `/patchwork conflicts [target]` shows at most 32 rows. Operations within one definition are presumed intentional. Policy belongs to the later definition in deterministic order and has no locking, permission, or ownership semantics.
 
 ### Explicit target selectors
 
@@ -207,7 +207,7 @@ Puts the value already at `Path` inside a new value. Neutral definitions only.
 ```json
 {
   "Op": "Wrap",
-  "Path": "/Interactions/0",
+  "Path": "/Interactions/Primary",
   "Value": {
     "Type": "Condition",
     "Flying": false,
@@ -221,7 +221,20 @@ Puts the value already at `Path` inside a new value. Neutral definitions only.
 
 Use `Wrap` when a change needs a new parent around an existing value. Unlike `Replace`, it keeps whatever the asset and earlier patches put at `Path`. When the place you want to extend is already an array, use `Insert` instead.
 
-`Expect` is optional and case-insensitive: `Any` (default), `String`, `Object`, or `Array`. When the value at `Path` is a different kind, the operation does not apply. Set it when the wrapper only suits one kind:
+To wrap an entry of a list, set `Path` to the list and choose the entry with `Match`, as in the matching operations. `MatchPolicy` (`ExactlyOne` by default, `First`, `Last`, or `All`) works the same way, and every selected entry is wrapped:
+
+```json
+{
+  "Op": "Wrap",
+  "Path": "/Interactions",
+  "Match": { "Type": "Charge" },
+  "Value": { "Type": "Condition", "Flying": false, "Next": { "$Original": true } }
+}
+```
+
+Prefer this to a numeric index such as `/Interactions/2`. An index names a position, so if an earlier patch adds, removes, or moves entries in that list, the index can reach a different entry. `Match` names the entry by its contents. Matching looks at the entry as it is now: if another patch already wrapped it, it no longer matches, and the operation fails, or is skipped with `Required: false`, rather than wrapping something else.
+
+`Expect` is optional and case-insensitive: `Any` (default), `String`, `Object`, or `Array`. When the value at `Path`, or a selected entry, is a different kind, the operation does not apply. Set it when the wrapper only suits one kind:
 
 ```json
 {
@@ -237,7 +250,7 @@ This wraps a string reference. If another patch has already turned the value int
 
 A missing `Path`, a `null` value, and an unexpected kind are applicability failures and follow `Required`. A `Value` with no marker or more than one, a `$Original` object with another field or a value other than `true`, and a `Path` that selects the document root are structural errors.
 
-Two definitions can wrap the same path. They apply in the normal definition order, so the earlier wrap ends up inside the later one; use `Priority` to choose the outer one. The conflict report lists this as one `wrap` row with `material-overlap`: both wraps are present and their nesting order matters. Changes that earlier definitions made inside the wrapped value are kept and are not reported against the wrap.
+Two definitions can wrap the same path. They apply in the normal definition order, so the earlier wrap ends up inside the later one; use `Priority` to choose the outer one. The conflict report lists this as one `wrap` row with `material-overlap`: both wraps are present and their nesting order matters. Changes that earlier definitions made inside the wrapped value are kept and are not reported against the wrap. A later definition whose written `Path` goes inside a value that an earlier definition wrapped, or that merges into, replaces, or removes that value, reaches the wrapper, not the original, so the report adds a `moved-target` row for it.
 
 Patchwork regenerates from the source assets on every pass, so a wrap never wraps its own earlier output. It also patches the asset file as written: a value inherited from a `Parent` asset is not in the child's file, so wrap it in the asset that declares it.
 

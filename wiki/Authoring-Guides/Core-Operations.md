@@ -104,7 +104,7 @@ Use an optional operation only if the field may legitimately be absent across su
 ```json
 {
   "Op": "Wrap",
-  "Path": "/Interactions/0",
+  "Path": "/Interactions/Primary",
   "Value": {
     "Type": "Condition",
     "Flying": false,
@@ -117,6 +117,19 @@ Use an optional operation only if the field may legitimately be absent across su
 Write the new value in `Value` and put `{ "$Original": true }` exactly once, where the existing value should go. The existing value can be a text reference, an object, or a list.
 
 `Replace` would throw away whatever another mod put at that path. `Wrap` keeps it, so two mods can wrap the same value: the patch that runs later ends up on the outside. Set `Priority` if the order matters to you.
+
+To wrap an entry of a list, point `Path` at the list and pick the entry with `Match`, the same way the [matching operations](/mod/patchwork/array-and-matching-operations) do:
+
+```json
+{
+  "Op": "Wrap",
+  "Path": "/Interactions",
+  "Match": { "Type": "Charge" },
+  "Value": { "Type": "Condition", "Flying": false, "Next": { "$Original": true } }
+}
+```
+
+Avoid a number in `Path`, such as `/Interactions/2`. If another mod adds or removes an entry in that list first, the number can point at a different entry, and your wrap lands on the wrong one. `Match` finds the entry by what it contains. `MatchPolicy` works as it does elsewhere: `ExactlyOne` by default, or `First`, `Last`, or `All`. If another mod already wrapped the entry, it no longer matches, so your wrap fails, or is skipped with `"Required": false`, instead of wrapping something else.
 
 If your wrapper only works around one kind of value, add `Expect` (`String`, `Object`, or `Array`). With `"Required": false`, the step is then skipped when the value is a different kind, for example because another mod already wrapped it:
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Wrap` accepts `Match` and `MatchPolicy`. Point `Path` at a list and Patchwork wraps the entries that match, so
+  the wrap still finds its entry when another mod adds, removes, or moves entries in that list first.
+- The conflict report warns with a new `moved-target` row when a patch's written `Path` runs through or changes a
+  value an earlier patch wrapped, or picks a list entry by number after an earlier patch changed that list. Such a path can
+  reach a different value than its author meant. These warnings do not make `ConflictPolicy: Reject` drop a
+  target, and `/patchwork status` shows their count only when there are some.
+
+### Changed
+
+- The `Wrap` examples no longer pick a list entry by number, which can reach the wrong entry after another mod
+  changes the list.
+
 ## 1.7.0 - Wrap and Smaller Jar - 2026-12-12
 
 ### Added

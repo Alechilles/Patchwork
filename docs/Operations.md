@@ -47,13 +47,13 @@ There is no built-in macro descriptor version. Macro option schemas remain host-
 
 ## Wrap operation
 
-`Wrap` replaces the value at `Path` with `Value`, after putting a copy of the existing value where `Value` holds the single `{"$Original": true}` object. It keeps what the asset and earlier definitions put at `Path`, so two mods can each add a parent around the same value. The optional `Expect` (`Any`, `String`, `Object`, `Array`) makes the operation inapplicable when the existing value is another kind. It is available in marker-free neutral definitions only.
+`Wrap` replaces the value at `Path` with `Value`, after putting a copy of the existing value where `Value` holds the single `{"$Original": true}` object. It keeps what the asset and earlier definitions put at `Path`, so two mods can each add a parent around the same value. The optional `Expect` (`Any`, `String`, `Object`, `Array`) makes the operation inapplicable when the existing value is another kind. With the optional `Match` and `MatchPolicy`, `Path` names an array and the matching entries are wrapped, so the wrap does not depend on an entry's position. It is available in marker-free neutral definitions only.
 
 ```json
 {"Op":"Wrap","Path":"/Action","Expect":"String","Value":{"Steps":[{"$Original":true},"Added"]}}
 ```
 
-A missing path, a `null` value, or an unexpected kind follows `Required`. A missing or repeated marker is a structural error. A wrap records one `wrap` effect at `Path` instead of leaf writes.
+A missing path, a `null` value, or an unexpected kind follows `Required`. A missing or repeated marker is a structural error. A wrap records one `wrap` effect at `Path`, or at each wrapped entry's index with `Match`, instead of leaf writes.
 
 ## Cross-asset merge operations
 
@@ -73,7 +73,7 @@ Missing sources or selected paths, non-object source values, and non-object dest
 
 ## Conflict diagnostics and policy
 
-Patchwork compares successful concrete effects from different definitions on the same `(target, path, effect kind)`. Effect kinds are `write`, `array-membership`, `array-order`, and `wrap`. Two definitions that wrap the same path produce one `wrap` row: both wraps are applied, with the later one outside. Writes from one definition are presumed intentional. Reports distinguish same-pack and cross-pack overlaps, and classify each row as `redundant-identical` or `material-overlap`; written values and fingerprints are never displayed.
+Patchwork compares successful concrete effects from different definitions on the same `(target, path, effect kind)`. Effect kinds are `write`, `array-membership`, `array-order`, and `wrap`. Two definitions that wrap the same path produce one `wrap` row: both wraps are applied, with the later one outside. Writes from one definition are presumed intentional. Reports distinguish same-pack and cross-pack overlaps, and classify each row as `redundant-identical` or `material-overlap`; written values and fingerprints are never displayed. A third classification, `moved-target`, warns that a later operation's written `Path` runs through or changes a value an earlier definition wrapped, or runs through a numeric index of an array an earlier definition changed. Its path is the later operation's `Path` and its effect kind is the earlier change's kind. `moved-target` rows never trigger `ConflictPolicy: Reject`, and the summary line adds their count only when there is at least one.
 
 `/patchwork status` includes bounded material and redundant counts. Use `/patchwork conflicts` for the latest value-redacted rows, or `/patchwork conflicts <exact-target>` to filter one target. The command shows at most 32 detail rows and then an overflow count.
 

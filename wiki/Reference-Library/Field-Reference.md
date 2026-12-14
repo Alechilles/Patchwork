@@ -47,8 +47,8 @@ Supported neutral operation names are `Add`, `Merge`, `Replace`, `Remove`, `Wrap
 | `Existing` | `Insert` | Matcher that prevents inserting duplicate-like content. |
 | `Expect` | `Wrap` | `Any`, `String`, `Object`, or `Array`; the kind of value that must be at `Path`. Defaults to `Any`. |
 | `Position` | array insert/move/upsert | `Start`, `End`, `Before`, or `After`; defaults vary to `End`. |
-| `Match` | matching operations | Object matcher selecting array entries. |
-| `MatchPolicy` | matching operations | `ExactlyOne`, `First`, `Last`, or `All`. |
+| `Match` | matching operations, `Wrap` | Object matcher selecting array entries. Optional for `Wrap`; with it, `Path` names the array. |
+| `MatchPolicy` | matching operations, `Wrap` | `ExactlyOne`, `First`, `Last`, or `All`. |
 | `Source` | cross-asset operations | Exact source asset path. |
 | `SourcePath` | `MergeObjectFromAsset` | Optional pointer inside `Source`; defaults to its root. |
 | `Macro` | `Macro` | Host-provided macro ID. |
