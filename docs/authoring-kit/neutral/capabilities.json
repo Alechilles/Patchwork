@@ -66,7 +66,9 @@
     "markerValue": true,
     "markersRequired": 1,
     "expect": ["Any", "String", "Object", "Array"],
-    "expectCaseInsensitive": true
+    "expectCaseInsensitive": true,
+    "match": "optional",
+    "matchPolicy": ["ExactlyOne", "First", "Last", "All"]
   },
   "macroDescriptors": {
     "builtInVersion": null,

@@ -291,7 +291,7 @@ public final class PatchOperation {
                 if (language != PatchLanguage.NEUTRAL) {
                     throw structural(patchId, index, "unsupported operation '" + op + "'.");
                 }
-                allowed = Set.of("Op", "Path", "Value", "Expect", "Id", "Required");
+                allowed = Set.of("Op", "Path", "Value", "Expect", "Match", "MatchPolicy", "Id", "Required");
                 required = Set.of("Op", "Path", "Value");
             }
             case "Remove" -> {
@@ -523,6 +523,18 @@ public final class PatchOperation {
     }
 
     private static void validateWrap(JsonObject operation, String patchId, int index) {
+        if (operation.has("Match")) {
+            if (!operation.get("Match").isJsonObject()) {
+                throw structural(patchId, index, "Match must be an object.");
+            }
+        }
+        if (operation.has("MatchPolicy")) {
+            if (!operation.has("Match")) throw structural(patchId, index, "MatchPolicy requires Match.");
+            String policy = strictString(operation, "MatchPolicy", patchId + " operation " + index);
+            if (!Set.of("exactlyone", "first", "last", "all").contains(policy.toLowerCase(Locale.ROOT))) {
+                throw structural(patchId, index, "MatchPolicy must be ExactlyOne, First, Last, or All.");
+            }
+        }
         if (operation.has("Expect")) {
             String expect = strictString(operation, "Expect", patchId + " operation " + index);
             if (!Set.of("any", "string", "object", "array").contains(expect.toLowerCase(Locale.ROOT))) {

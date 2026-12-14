@@ -72,7 +72,7 @@ final class PatchOperationAsset {
             .documentKey(OperationType.Remove,
                     "Removes the existing object field or array entry at Path.")
             .documentKey(OperationType.Wrap,
-                    "Puts the value already at Path inside the new Value, at the spot marked with $Original, so other mods' changes to it are kept. Neutral definitions only.")
+                    "Puts the value already at Path inside the new Value, at the spot marked with $Original, so other mods' changes to it are kept. To wrap an entry of a list, set Path to the list and pick the entry with Match instead of a number. Neutral definitions only.")
             .documentKey(OperationType.Insert,
                     "Inserts Value into an existing array, optionally using Position and Find to choose the location.")
             .documentKey(OperationType.ReplaceMatching,
@@ -97,7 +97,7 @@ final class PatchOperationAsset {
             .documentKey(Position.Before, "Place the entry immediately before the first entry matching Find. Find is required.")
             .documentKey(Position.After, "Place the entry immediately after the first entry matching Find. Find is required.");
     private static final EnumCodec<MatchPolicy> MATCH_POLICY_CODEC = new EnumCodec<>(MatchPolicy.class)
-            .documentKey(MatchPolicy.ExactlyOne, "Require exactly one matching entry; zero or multiple matches fail for merge, replace, remove, and move operations. UpsertMatching inserts one Value object when zero entries match. This is the default.")
+            .documentKey(MatchPolicy.ExactlyOne, "Require exactly one matching entry; zero or multiple matches fail for merge, replace, remove, move, and Wrap operations. UpsertMatching inserts one Value object when zero entries match. This is the default.")
             .documentKey(MatchPolicy.First, "Use only the first matching array entry.")
             .documentKey(MatchPolicy.Last, "Use only the last matching array entry.")
             .documentKey(MatchPolicy.All, "Use every matching array entry.");
@@ -141,7 +141,7 @@ final class PatchOperationAsset {
             .add()
             .append(new KeyedCodec<>("Expect", EXPECT_CODEC),
                     (operation, value) -> operation.expect = value, operation -> operation.expect)
-            .documentation("Optional Wrap-only check on the kind of value found at Path. If the value is a different kind, the operation does not apply. Defaults to Any.")
+            .documentation("Optional Wrap-only check on the kind of value found at Path, or of each entry selected by Match. If the value is a different kind, the operation does not apply. Defaults to Any.")
             .add()
             .append(new KeyedCodec<>("Position", POSITION_CODEC),
                     (operation, value) -> operation.position = value, operation -> operation.position)
@@ -149,11 +149,11 @@ final class PatchOperationAsset {
             .add()
             .append(new KeyedCodec<>("Match", PatchMatcherCodec.INSTANCE),
                     (operation, value) -> operation.match = value, operation -> operation.match)
-            .documentation("Matcher that selects array entries for ReplaceMatching, RemoveMatching, MoveMatching, MergeMatching, or UpsertMatching. Declare only the fields that must match.")
+            .documentation("Matcher that selects array entries for ReplaceMatching, RemoveMatching, MoveMatching, MergeMatching, UpsertMatching, or Wrap. Declare only the fields that must match. For Wrap, Match is optional: with it, Path names the list and Wrap wraps the matching entries.")
             .add()
             .append(new KeyedCodec<>("MatchPolicy", MATCH_POLICY_CODEC),
                     (operation, value) -> operation.matchPolicy = value, operation -> operation.matchPolicy)
-            .documentation("How ReplaceMatching, RemoveMatching, MergeMatching, or UpsertMatching chooses among matches. Defaults to ExactlyOne; UpsertMatching inserts one Value object on zero matches regardless of policy. MoveMatching always requires exactly one match.")
+            .documentation("How ReplaceMatching, RemoveMatching, MergeMatching, UpsertMatching, or Wrap with Match chooses among matches. Defaults to ExactlyOne; UpsertMatching inserts one Value object on zero matches regardless of policy. MoveMatching always requires exactly one match.")
             .add()
             .append(new KeyedCodec<>("Find", PatchMatcherCodec.INSTANCE),
                     (operation, value) -> operation.find = value, operation -> operation.find)

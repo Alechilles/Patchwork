@@ -278,9 +278,15 @@
           ]
         },
         "Expect": {"$ref": "#/$defs/expect"},
+        "Match": {
+          "description": "Optional. With Match, Path names a list and Wrap wraps the entries that match, so the wrap does not depend on an entry's position.",
+          "$ref": "#/$defs/matcher"
+        },
+        "MatchPolicy": {"$ref": "#/$defs/matchPolicy"},
         "Id": {"$ref": "#/$defs/operationId"},
         "Required": {"type": "boolean"}
-      }
+      },
+      "dependentRequired": {"MatchPolicy": ["Match"]}
     },
     "insert": {
       "type": "object",

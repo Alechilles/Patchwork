@@ -12,6 +12,13 @@
           { "Type": "RunRootInteraction", "RootInteraction": { "$Original": true } }
         ]
       }
+    },
+    {
+      "Op": "Wrap",
+      "Path": "/Interactions/Primary/Interactions",
+      "Match": { "Type": "Simple" },
+      "MatchPolicy": "First",
+      "Value": { "Type": "Condition", "Next": { "$Original": true } }
     }
   ]
 }

@@ -74,7 +74,8 @@ public final class PatchEngine {
         long operationOrder = firstOperationOrder;
         for (PatchOperation operation : definition.operations()) {
             for (PatchOperation raw : macroRegistry.expand(operation)) {
-                EffectTrace trace = new EffectTrace(context.target(), definition, operation.id(), operationOrder);
+                EffectTrace trace = new EffectTrace(context.target(), definition, operation.id(), operationOrder,
+                        addressedPath(raw));
                 apply(working, definition, raw, context, applied, skipped, trace);
                 effects.addAll(trace.effects);
                 operationOrder++;
@@ -82,6 +83,14 @@ public final class PatchEngine {
         }
         return new DefinitionResult(working, List.copyOf(applied), List.copyOf(skipped),
                 List.copyOf(effects), operationOrder);
+    }
+
+    /**
+     * Returns the Path the operation's author wrote. Content selection (Match, Find, Position) happens only
+     * below it, so the written part can still be misdirected by an earlier change.
+     */
+    private static String addressedPath(PatchOperation operation) {
+        return operation.path() == null ? "" : operation.path();
     }
 
     private static void apply(JsonObject root, PatchDefinition definition, PatchOperation operation,
@@ -341,8 +350,11 @@ public final class PatchEngine {
     }
 
     private static void wrap(JsonObject root, PatchOperation operation, EffectTrace trace) {
+        if (operation.match() != null) {
+            wrapMatching(root, operation, trace);
+            return;
+        }
         PathTarget target = parent(root, operation, false);
-        JsonElement wrapper = value(operation);
         JsonArray array = target.parent().isJsonArray() ? target.parent().getAsJsonArray() : null;
         if (array == null && !target.parent().isJsonObject()) {
             throw new IllegalArgumentException("Wrap parent is not an object or array at " + operation.path() + ".");
@@ -355,13 +367,7 @@ public final class PatchEngine {
             throw new IllegalArgumentException("Wrap target has no value at " + path + ".");
         }
         requireExpectedKind(original, operation, path);
-        int[] placed = {0};
-        // The original is copied in as is: it is never scanned for markers or settings.
-        JsonElement wrapped = placeOriginal(wrapper, original, placed);
-        if (placed[0] != 1) {
-            throw new IllegalArgumentException("Wrap Value must contain exactly one {\""
-                    + PatchOperation.ORIGINAL_MARKER + "\": true} marker.");
-        }
+        JsonElement wrapped = wrapped(operation, original);
         if (array == null) {
             target.parent().getAsJsonObject().add(target.leaf(), wrapped);
         } else {
@@ -369,6 +375,33 @@ public final class PatchEngine {
         }
         // One effect at Path, not leaf writes: the wrapped value is kept, so a second wrap is not a lost write.
         trace.wrap(path, JsonValueFingerprint.sha256(wrapped));
+    }
+
+    /** Wraps the array entries selected by Match, so the target does not depend on an entry's position. */
+    private static void wrapMatching(JsonObject root, PatchOperation operation, EffectTrace trace) {
+        JsonArray array = matchingTarget(root, operation, "Wrap");
+        List<Integer> indexes = matchingIndexes(array.deepCopy(), operation.match(), operation.matchPolicy(), operation, false);
+        for (int index : indexes) {
+            String entryPath = childPath(operation.path(), index);
+            if (array.get(index).isJsonNull()) throw new IllegalArgumentException("Wrap target has no value at " + entryPath + ".");
+            requireExpectedKind(array.get(index), operation, entryPath);
+        }
+        for (int index : indexes) {
+            JsonElement wrapped = wrapped(operation, array.get(index));
+            array.set(index, wrapped);
+            trace.wrap(childPath(operation.path(), index), JsonValueFingerprint.sha256(wrapped));
+        }
+    }
+
+    private static JsonElement wrapped(PatchOperation operation, JsonElement original) {
+        int[] placed = {0};
+        // The original is copied in as is: it is never scanned for markers or settings.
+        JsonElement wrapped = placeOriginal(value(operation), original, placed);
+        if (placed[0] != 1) {
+            throw new IllegalArgumentException("Wrap Value must contain exactly one {\""
+                    + PatchOperation.ORIGINAL_MARKER + "\": true} marker.");
+        }
+        return wrapped;
     }
 
     private static void requireExpectedKind(JsonElement original, PatchOperation operation, String path) {
@@ -854,13 +887,16 @@ public final class PatchEngine {
         private final PatchDefinition definition;
         private final String operationId;
         private final long operationOrder;
+        private final String addressedPath;
         private final List<MutationEffect> effects = new ArrayList<>();
 
-        private EffectTrace(String target, PatchDefinition definition, String operationId, long operationOrder) {
+        private EffectTrace(String target, PatchDefinition definition, String operationId, long operationOrder,
+                            String addressedPath) {
             this.target = target;
             this.definition = definition;
             this.operationId = operationId;
             this.operationOrder = operationOrder;
+            this.addressedPath = addressedPath;
         }
 
         private void write(String path, JsonElement value) {
@@ -886,7 +922,7 @@ public final class PatchEngine {
 
         private MutationEffect effect(String path, MutationEffect.Kind kind, String fingerprint) {
             return new MutationEffect(target, definition.id(), definition.sourcePack(), operationId,
-                    operationOrder, path, kind, fingerprint);
+                    operationOrder, path, kind, fingerprint, addressedPath);
         }
     }
 

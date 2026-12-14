@@ -134,14 +134,16 @@ final class PatchDefinitionAssetTest {
 
     @Test
     void nativeCodecPreservesWrapMarkerAndExpectExactly() throws Exception {
-        // Catches an Asset Editor save dropping Expect or rewriting the $Original marker object.
+        // Catches an Asset Editor save dropping Expect, Wrap's Match, or rewriting the $Original marker object.
         String source = """
                 {
                   "Id": "wrap-fields",
                   "Target": "Server/Test/Target.json",
                   "Operations": [
                     {"Op": "Wrap", "Path": "/Interactions/Use", "Expect": "String", "Required": false,
-                     "Value": {"Interactions": [{"Type": "RunRootInteraction", "RootInteraction": {"$Original": true}}]}}
+                     "Value": {"Interactions": [{"Type": "RunRootInteraction", "RootInteraction": {"$Original": true}}]}},
+                    {"Op": "Wrap", "Path": "/Interactions/Primary/Interactions", "Match": {"Type": "Simple"},
+                     "MatchPolicy": "First", "Value": {"Type": "Condition", "Next": {"$Original": true}}}
                   ]
                 }
                 """;

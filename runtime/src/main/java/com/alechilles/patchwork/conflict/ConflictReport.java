@@ -37,6 +37,16 @@ public record ConflictReport(List<ConflictRecord> records) {
         return records.stream().filter(row -> row.classification() == ConflictRecord.Classification.MATERIAL_OVERLAP).count();
     }
 
+    /** Summary such as "1 material, 0 redundant", adding the moved-target count only when there is one. */
+    public String summary() {
+        long moved = movedTargetCount();
+        return materialCount() + " material, " + redundantCount() + " redundant" + (moved > 0 ? ", " + moved + " moved-target" : "");
+    }
+
+    public long movedTargetCount() {
+        return records.stream().filter(row -> row.classification() == ConflictRecord.Classification.MOVED_TARGET).count();
+    }
+
     public long redundantCount() {
         return records.stream().filter(row -> row.classification() == ConflictRecord.Classification.REDUNDANT_IDENTICAL).count();
     }

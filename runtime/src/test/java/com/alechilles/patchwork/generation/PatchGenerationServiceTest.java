@@ -469,6 +469,88 @@ final class PatchGenerationServiceTest {
     }
 
     @Test
+    void wrapWithMatchFindsItsEntryAfterAnEarlierInsertShiftsTheList() throws Exception {
+        // Catches a Wrap that selects a list entry by content still landing on whatever entry
+        // now sits at the old position, and content-selected changes being warned about as moved.
+        Path first = temporary.resolve("match-a");
+        Path second = temporary.resolve("match-b");
+        Files.createDirectories(first.resolve("Server/Patchwork/Patches"));
+        Files.createDirectories(second.resolve("Server/Patchwork/Patches"));
+        Files.writeString(first.resolve("Server/Item.json"), "{\"Interactions\":[{\"Id\":\"Use\"},{\"Id\":\"Attack\"}]}");
+        Files.writeString(first.resolve("Server/Patchwork/Patches/a.json"), """
+                {"Id":"a-insert","Target":"Server/Item.json","Operations":[
+                  {"Op":"Insert","Path":"/Interactions","Position":"Start","Value":{"Id":"New"}}
+                ]}
+                """);
+        Files.writeString(second.resolve("Server/Patchwork/Patches/b.json"), """
+                {"Id":"b-wrap","Target":"Server/Item.json","Operations":[
+                  {"Op":"Wrap","Path":"/Interactions","Match":{"Id":"Attack"},
+                   "Value":{"Type":"Condition","Next":{"$Original":true}}}
+                ]}
+                """);
+        GenerationAssetSnapshot assets = GenerationAssetSnapshot.capture(List.of(
+                PatchSource.directory("Mod:A", 0, first), PatchSource.directory("Mod:B", 1, second)));
+
+        var plan = new PatchGenerationService().generate(
+                new PatchGenerationService.GenerationRequest(assets, Set.of(), Map.of(), "1", resolver()));
+
+        assertEquals(JsonParser.parseString("""
+                {"Interactions":[{"Id":"New"},{"Id":"Use"},{"Type":"Condition","Next":{"Id":"Attack"}}]}
+                """),
+                JsonParser.parseString(new String(plan.entries().getFirst().bytes(), java.nio.charset.StandardCharsets.UTF_8)));
+        assertEquals(List.of(), plan.conflicts().records());
+    }
+
+    @Test
+    void writtenPathsThroughAShiftedListOrAWrappedValueReportMovedTargetWithoutRejecting() throws Exception {
+        // Catches index paths, paths into a wrapped value, and a Merge onto a wrapped value silently
+        // reaching a different value than their author meant, and those warnings making ConflictPolicy
+        // Reject drop the target.
+        Path pack = temporary.resolve("moved");
+        Files.createDirectories(pack.resolve("Server/Patchwork/Patches"));
+        Files.writeString(pack.resolve("Server/Item.json"), "{\"Interactions\":[{\"Id\":\"Use\"},{\"Id\":\"Attack\"}]}");
+        Files.writeString(pack.resolve("Server/Patchwork/Patches/a.json"), """
+                {"Id":"a-insert","Target":"Server/Item.json","Operations":[
+                  {"Op":"Insert","Path":"/Interactions","Position":"Start","Value":{"Id":"New"}}
+                ]}
+                """);
+        Files.writeString(pack.resolve("Server/Patchwork/Patches/b.json"), """
+                {"Id":"b-wrap","Target":"Server/Item.json","Operations":[
+                  {"Op":"Wrap","Path":"/Interactions/1","Value":{"Type":"Condition","Next":{"$Original":true}}}
+                ]}
+                """);
+        Files.writeString(pack.resolve("Server/Patchwork/Patches/c.json"), """
+                {"Id":"c-write","Target":"Server/Item.json","ConflictPolicy":"Reject","Operations":[
+                  {"Op":"Add","Path":"/Interactions/1/Cooldown","Value":2}
+                ]}
+                """);
+        Files.writeString(pack.resolve("Server/Patchwork/Patches/d.json"), """
+                {"Id":"d-merge","Target":"Server/Item.json","Operations":[
+                  {"Op":"Merge","Path":"/Interactions/1","Value":{"Range":3}}
+                ]}
+                """);
+        GenerationAssetSnapshot assets = GenerationAssetSnapshot.capture(List.of(PatchSource.directory("Mod:A", 0, pack)));
+
+        var plan = new PatchGenerationService().generate(
+                new PatchGenerationService.GenerationRequest(assets, Set.of(), Map.of(), "1", resolver()));
+
+        assertEquals(1, plan.entries().size());
+        assertEquals(Map.of(), plan.status().rejectedTargets());
+        assertEquals(List.of(
+                        "/Interactions/1 ARRAY_MEMBERSHIP a-insert>b-wrap",
+                        "/Interactions/1 ARRAY_MEMBERSHIP a-insert>d-merge",
+                        "/Interactions/1 WRAP b-wrap>d-merge",
+                        "/Interactions/1/Cooldown ARRAY_MEMBERSHIP a-insert>c-write",
+                        "/Interactions/1/Cooldown WRAP b-wrap>c-write"),
+                plan.conflicts().records().stream()
+                        .peek(row -> assertEquals(com.alechilles.patchwork.conflict.ConflictRecord.Classification.MOVED_TARGET,
+                                row.classification()))
+                        .map(row -> row.path() + " " + row.effectKind() + " " + row.earlier().patchId() + ">" + row.later().patchId())
+                        .sorted().toList());
+        assertEquals("0 material, 0 redundant, 5 moved-target", plan.conflicts().summary());
+    }
+
+    @Test
     void twoWrapsOfOnePathNestInDefinitionOrderAndReportOneWrapRow() throws Exception {
         // Catches a later Wrap discarding an earlier one the way Replace does, and stacked wraps
         // being reported as leaf writes, which would make ConflictPolicy Reject drop the target.
