@@ -15,6 +15,8 @@
 
 - The `Wrap` examples no longer pick a list entry by number, which can reach the wrong entry after another mod
   changes the list.
+- Updated the embedded Beacon telemetry runtime to 2.1.2, which no longer reports an error when it tries to add
+  the `/beacon` command while this mod is still starting or already shut down.
 
 ## 1.7.0 - Wrap and Smaller Jar - 2026-12-12
 
